@@ -1,0 +1,54 @@
+<!doctype html>
+<html lang="ru"><head><meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover">
+<title>Для тебя</title>
+<meta name="claude:search" content="Открытка с объёмным розовым цветком из букв слов «для тебя». Цветок раскрывается, вращается, рассыпается на искры и появляется снова.">
+<style>:root{color-scheme:dark}html,body{margin:0;height:100%;overflow:hidden;background:#000}canvas{display:block;width:100%;height:100%;filter:drop-shadow(0 0 5px #ff2d8b88)}</style></head><body>
+<canvas id="c" aria-label="Цветок из слов «для тебя»"></canvas>
+<script>
+const c=document.getElementById('c'),x=c.getContext('2d'),WORD='длятебя';
+let W,H,S,cell,parts=null;
+function size(){const d=Math.min(devicePixelRatio||1,2);W=c.clientWidth;H=c.clientHeight;c.width=W*d;c.height=H*d;x.setTransform(d,0,0,d,0,0);S=Math.min(W,H*.8)*.43;cell=S/36;parts=null}
+addEventListener('resize',size);size();
+// лепестки: количество, длина, наклон закрытого и раскрытого
+const LAYERS=[[5,1.12,.12],[5,.98,.38],[5,.8,.65],[4,.6,.95],[4,.42,1.2],[3,.26,1.4]];
+const ease=t=>{t=Math.max(0,Math.min(1,t));return t*t*(3-2*t)};
+function render(t){
+  const bloom=ease((t-.5)/4.5),yaw=t*.35,z=new Map();
+  LAYERS.forEach(([n,len,open],l)=>{
+    for(let i=0;i<n;i++){
+      const phi=i*2*Math.PI/n+l*.9+yaw,tilt=1.45+(open-1.45)*bloom;
+      for(let a=0;a<=30;a++)for(let b=-14;b<=14;b++){
+        const u=a/30,v=b/14,w=len*.62*Math.sin(Math.PI*Math.min(.96,u*.8+.06))*v;
+        const ang=tilt+(u*u-.35)*.9*(1-.3*bloom);
+        const r=len*u*Math.cos(ang)+.04,h=len*u*Math.sin(ang)+v*v*len*.18*u+l*.04;
+        const X=r*Math.cos(phi)-w*Math.sin(phi),Y=r*Math.sin(phi)+w*Math.cos(phi);
+        const sx=X*S,sy=(Y*.8-h*.6)*S,depth=Y*.6+h*.8;
+        const gx=Math.round(sx/cell),gy=Math.round(sy/(cell*1.25)),key=gx+','+gy,old=z.get(key);
+        if(!old||depth>old.d){
+          const light=Math.max(0,Math.min(1,.18+.55*u+.35*Math.abs(v)**3-.22*Math.cos(phi+.8)+(u>.9?.2:0)-l*.015));
+          z.set(key,{d:depth,x:gx*cell,y:gy*cell*1.25,l:light,ch:WORD[((gx+gy*3)%7+7)%7]});
+        }
+      }
+    }
+  });
+  return [...z.values()];
+}
+const color=l=>l>.72?`hsl(335,100%,${60+l*35}%)`:`hsl(${328+l*10},90%,${14+l*58}%)`;
+function draw(ms){
+  const t=(ms/1000)%15;
+  x.clearRect(0,0,W,H);x.font=`bold ${cell*1.45}px monospace`;x.textAlign='center';x.textBaseline='middle';
+  const cx=W/2,cy=H*.48;
+  if(t<10.6){
+    parts=null;x.globalAlpha=Math.min(1,t*1.5);
+    for(const p of render(t)){x.fillStyle=color(p.l);x.fillText(p.ch,cx+p.x,cy+p.y)}
+  }else{
+    if(!parts)parts=render(10.6).map(p=>({...p,vx:(Math.random()-.8)*S*.5,vy:(Math.random()-.6)*S*.4}));
+    const k=t-10.6;x.globalAlpha=Math.max(0,1-k/3.5);
+    for(const p of parts){x.fillStyle=color(p.l);x.fillText(k<.6?p.ch:'•',cx+p.x+p.vx*k,cy+p.y+p.vy*k+Math.sin(k*3+p.x)*8)}
+  }
+  x.globalAlpha=1;x.fillStyle='#ffd3e6';x.font=`italic ${S*.16}px Georgia,serif`;x.fillText('для тебя',cx,cy+S*1.35);
+  requestAnimationFrame(draw);
+}
+requestAnimationFrame(draw);
+</script></body></html>
